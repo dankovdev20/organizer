@@ -44,3 +44,11 @@ export async function softDeleteQuickNote(id: UUID): Promise<void> {
   const deleted = await db.quickNotes.update(id, { deletedAt: now, updatedAt: now });
   if (deleted === 0) throw new Error(`QuickNote ${id} not found`);
 }
+
+// Восстановить заметку
+export async function restoreQuickNote(id: UUID): Promise<void> {
+  const now = nowISO();
+
+  const restored = await db.quickNotes.update(id, { deletedAt: null, updatedAt: now });
+  if (restored === 0) throw new Error(`Can not restore. QuickNote ${id} not found`);
+}
