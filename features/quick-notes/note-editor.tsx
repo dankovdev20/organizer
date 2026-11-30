@@ -6,22 +6,24 @@ import { FaArrowLeft } from 'react-icons/fa6';
 import { GoCheckCircleFill, GoCircle } from 'react-icons/go';
 import { createQuickNote, updateQuickNote } from './data';
 import { quickNoteInputSchema } from './schema';
+import type { QuickNote } from '@/types/quicknote';
 
-export default function NoteEditor() {
+export default function NoteEditor({ note }: { note?: QuickNote }) {
   const router = useRouter();
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [done, setDone] = useState(false);
+  const [title, setTitle] = useState(note?.title ?? '');
+  const [content, setContent] = useState(note?.content ?? '');
+  const [done, setDone] = useState(note?.done ?? false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSave() {
-    const result = quickNoteInputSchema.safeParse({ title, content });
-
     if (content.trim() === '') {
       router.push('/notes');
       return;
     }
+
+    const result = quickNoteInputSchema.safeParse({ title, content });
+
     if (!result.success) {
       setError(result.error.issues[0]?.message ?? 'Something is wrong with this note.');
       return;
@@ -29,13 +31,16 @@ export default function NoteEditor() {
 
     setIsSaving(true);
     try {
-      const id = await createQuickNote(result.data);
-      if (done) await updateQuickNote(id, { done });
-
-      // Next.js 16 не размонтирует страницу при уходе, поэтому чистим форму сами
-      setTitle('');
-      setContent('');
-      setDone(false);
+      if (!note) {
+        const id = await createQuickNote(result.data);
+        if (done) await updateQuickNote(id, { done });
+        // Next.js 16 не размонтирует страницу при уходе, поэтому чистим форму сами
+        setTitle('');
+        setContent('');
+        setDone(false);
+      } else {
+        await updateQuickNote(note.id, { ...result.data, done });
+      }
       setError(null);
       router.push('/notes');
     } catch (err) {
@@ -86,7 +91,7 @@ export default function NoteEditor() {
           maxLength={100}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className='font-bold text-2xl tracking-wide'
+          className="font-bold text-2xl tracking-wide"
         />
 
         <label htmlFor="note-content" className="sr-only">
